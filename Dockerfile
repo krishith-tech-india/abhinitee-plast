@@ -1,7 +1,13 @@
-# Use a tiny nginx image and copy pre-built static files into it.
-# This assumes the workflow already performs `npm ci` + `npm run build` and
-# produces a `dist/` folder at repo root.
+FROM node:24-alpine AS build
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+RUN npm run build
+
 FROM nginx:stable-alpine
-COPY dist/ /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist/ /usr/share/nginx/html/
 EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
